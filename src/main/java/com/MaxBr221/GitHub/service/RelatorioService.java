@@ -23,47 +23,43 @@ import java.util.stream.Collectors;
 public class RelatorioService {
     private final AtendimentoServicoRepository atendimentoServicoRepository;
     private final AtendimentoRepository atendimentoRepository;
+    private final ZoneId zone = ZoneId.of("America/Sao_Paulo");
 
     public RelatorioResponseDTO relatorioDiario(){
-        Long tenantId = TenantContext.getTenantId();
-        ZoneId zone = ZoneId.of("America/Sao_Paulo");
         LocalDate hoje = LocalDate.now(zone);
         LocalDateTime inicio = hoje.atStartOfDay();
+
         LocalDateTime fim = hoje.atTime(LocalTime.MAX);
-
-        List<Atendimento> atendimentosDoDia = atendimentoRepository.findByProprietarioIdAndDataServicoBetween(tenantId, inicio, fim);
-
+        if(!verificaData(inicio, fim)){
+            throw new IllegalArgumentException("Data digitada está incorreta!");
+        }
+        List<Atendimento> atendimentosDoDia = buscarAtendimentos(inicio, fim);
         return montarRelatorio(atendimentosDoDia, inicio, fim);
     }
 
     public RelatorioResponseDTO relatorioMensal(){
-        ZoneId zone = ZoneId.of("America/Sao_Paulo");
-
         LocalDate hoje = LocalDate.now(zone);
         LocalDate primeiroDia = hoje.withDayOfMonth(1);
         LocalDate ultimoDia = hoje.withDayOfMonth(hoje.lengthOfMonth());
-        List<Atendimento> atendimentosDoMes = atendimentoRepository.findByProprietarioIdAndDataServicoBetween(
-                getTenantId() ,primeiroDia.atStartOfDay(), ultimoDia.atTime(LocalTime.MAX));
+        if(!verificaData(primeiroDia, ultimoDia)){
+            throw new IllegalArgumentException("Data digitada está incorreta!");
+        }
+        List<Atendimento> atendimentosDoMes = buscarAtendimentos(primeiroDia.atStartOfDay(), ultimoDia.atTime(LocalTime.MAX));
 
         return montarRelatorio(atendimentosDoMes, primeiroDia.atStartOfDay(), ultimoDia.atTime(LocalTime.MAX));
     }
     public RelatorioResponseDTO relatorioAnual(){
-        ZoneId zone = ZoneId.of("America/Sao_Paulo");
-
         LocalDate hoje = LocalDate.now(zone);
-
         LocalDate primeiroDia = hoje.withDayOfYear(1);
         LocalDate ultimoDia = hoje.withDayOfYear(hoje.lengthOfYear());
-
-        List<Atendimento> atendimentosDoMes = atendimentoRepository.findByProprietarioIdAndDataServicoBetween(
-                getTenantId() ,primeiroDia.atStartOfDay(),
-                ultimoDia.atTime(LocalTime.MAX));
+        if(!verificaData(primeiroDia, ultimoDia)){
+            throw new IllegalArgumentException("Data digitada está incorreta!");
+        }
+        List<Atendimento> atendimentosDoMes = buscarAtendimentos(primeiroDia.atStartOfDay(), ultimoDia.atTime(LocalTime.MAX));
 
         return montarRelatorio(atendimentosDoMes, primeiroDia.atStartOfDay(), ultimoDia.atTime(LocalTime.MAX));
     }
     public List<RelatorioSemanalResponseDTO> relatorioSemanal(){
-        ZoneId zone = ZoneId.of("America/Sao_Paulo");
-
         LocalDate hoje = LocalDate.now(zone);
         LocalDate segunda = hoje.with(
                 TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)
@@ -72,11 +68,35 @@ public class RelatorioService {
 
         return faturamentoSemanal(segunda, domingo);
     }
+    public RelatorioResponseDTO relatorioPorPeriodo(LocalDate inicio, LocalDate fim){
+        if(!verificaData(inicio, fim)){
+            throw new IllegalArgumentException("Data digitada está incorreta!");
+        }
+        LocalDateTime dataInicio = inicio.atStartOfDay();
+        LocalDateTime dataFinal = fim.atTime(LocalTime.MAX);
 
+        List<Atendimento> atendimentos = buscarAtendimentos(dataInicio, dataFinal);
+        return montarRelatorio(atendimentos, dataInicio, dataFinal);
+    }
+    public List<ServicosRealizado> servicosRealizadoHoje(){
+        LocalDate hoje = LocalDate.now(zone);
+        LocalDateTime inicio = hoje.atStartOfDay();
+        LocalDateTime fim = hoje.atTime(LocalTime.MAX);
+
+        return atendimentoServicoRepository.findServicoRealizado(getTenantId(), inicio, fim);
+    }
+    //sobrecarga de metodos
+    private boolean verificaData(LocalDate inicio, LocalDate fim) {
+        return inicio != null
+                && fim != null
+                && !inicio.isAfter(fim);
+
+    }
     private List<RelatorioSemanalResponseDTO> faturamentoSemanal(LocalDate segunda, LocalDate domingo){
-
-        List<Atendimento> atendimentoSemanais = atendimentoRepository.findByProprietarioIdAndDataServicoBetween(
-                getTenantId(),
+        if(!verificaData(segunda, domingo)){
+            throw new IllegalArgumentException("Data digitada está incorreta!");
+        }
+        List<Atendimento> atendimentoSemanais = buscarAtendimentos(
                 segunda.atStartOfDay(),
                 domingo.atTime(LocalTime.MAX));
 
@@ -95,8 +115,13 @@ public class RelatorioService {
                 .toList();
         return relatorios;
     }
-
-    private RelatorioResponseDTO montarRelatorio(List<Atendimento> atendimentos, LocalDateTime incio, LocalDateTime fim){
+    //sobrecarga de metodos
+    private boolean verificaData(LocalDateTime inicio, LocalDateTime fim) {
+        return inicio != null
+                && fim != null
+                && !inicio.isAfter(fim);
+    }
+    private RelatorioResponseDTO montarRelatorio(List<Atendimento> atendimentos, LocalDateTime inicio, LocalDateTime fim){
         int contAtendimentos = 0;
         BigDecimal faturamentoRelatorio = BigDecimal.ZERO;
         for(Atendimento a: atendimentos){
@@ -104,7 +129,7 @@ public class RelatorioService {
             contAtendimentos ++;
         }
         Long tenantId = TenantContext.getTenantId();
-        List<ServicosRealizado> servicos = atendimentoServicoRepository.findServicoRealizado(tenantId, incio, fim);
+        List<ServicosRealizado> servicos = atendimentoServicoRepository.findServicoRealizado(tenantId, inicio, fim);
 
         String servicoMaisRealizado =
                 servicos.isEmpty()
@@ -113,17 +138,15 @@ public class RelatorioService {
 
         return new RelatorioResponseDTO(faturamentoRelatorio, contAtendimentos, servicoMaisRealizado);
     }
-    public List<ServicosRealizado> servicosRealizadoHoje(){
-        Long tenantId = TenantContext.getTenantId();
-        ZoneId zone = ZoneId.of("America/Sao_Paulo");
-
-        LocalDate hoje = LocalDate.now(zone);
-        LocalDateTime inicio = hoje.atStartOfDay();
-        LocalDateTime fim = hoje.atTime(LocalTime.MAX);
-
-        return atendimentoServicoRepository.findServicoRealizado(tenantId, inicio, fim);
-    }
     private Long getTenantId() {
         return TenantContext.getTenantId();
+    }
+    private List<Atendimento> buscarAtendimentos(LocalDateTime inicio, LocalDateTime fim){
+        return atendimentoRepository
+                .findByProprietarioIdAndDataServicoBetween(
+                        getTenantId(),
+                        inicio,
+                        fim
+                );
     }
 }

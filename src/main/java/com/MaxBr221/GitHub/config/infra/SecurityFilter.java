@@ -23,52 +23,71 @@ public class SecurityFilter extends OncePerRequestFilter {
     private final TokenService tokenService;
     private final ProprietarioRepository proprietarioRepository;
 
+
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-       try{
-           if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
-               response.setStatus(HttpServletResponse.SC_OK);
-               filterChain.doFilter(request, response);
-               return;
-           }
-           String path = request.getRequestURI();
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain
+    ) throws ServletException, IOException {
 
-           if (path.startsWith("/auth")) {
-               filterChain.doFilter(request, response);
-               return;
-           }
-           String token = recoverToken(request);
+        try {
+            if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+                filterChain.doFilter(request, response);
+                return;
+            }
 
-           if (token != null) {
-               String login = tokenService.validateToken(token);
-               if (login != null) {
-                   DecodedJWT decodedJWT = JWT.decode(token);
+            String path = request.getRequestURI();
 
-                   Long tenantId = decodedJWT.getClaim("tenantId")
-                           .asLong();
+            if (path.startsWith("/auth")) {
+                filterChain.doFilter(request, response);
+                return;
+            }
 
-                   TenantContext.setTenantId(tenantId);
+            String token = recoverToken(request);
 
-                   Proprietario proprietario = proprietarioRepository
-                           .findByLogin(login)
-                           .orElse(null);
+            if (token != null) {
+                String login = tokenService.validateToken(token);
 
-                   if (proprietario != null) {
-                       var auth = new UsernamePasswordAuthenticationToken(
-                               proprietario, null, proprietario.getAuthorities());
-                       SecurityContextHolder.getContext().setAuthentication(auth);
-                   }
-               }
-               // filterChain moved out
+                if (login != null) {
+                    DecodedJWT decodedJWT = JWT.decode(token);
 
-           }
-           filterChain.doFilter(request, response);
-       }finally {
-           TenantContext.clear();
-           SecurityContextHolder.clearContext();
-       }
+                    Long tenantId = decodedJWT.getClaim("tenantId").asLong();
 
+                    if (tenantId == null) {
+                        response.sendError(
+                                HttpServletResponse.SC_UNAUTHORIZED,
+                                "Token sem tenantId"
+                        );
+                        return;
+                    }
+
+                    TenantContext.setTenantId(tenantId);
+
+                    Proprietario proprietario = proprietarioRepository
+                            .findByLogin(login)
+                            .orElse(null);
+
+                    if (proprietario != null) {
+                        var auth = new UsernamePasswordAuthenticationToken(
+                                proprietario,
+                                null,
+                                proprietario.getAuthorities()
+                        );
+
+                        SecurityContextHolder.getContext()
+                                .setAuthentication(auth);
+                    }
+                }
+            }
+
+            filterChain.doFilter(request, response);
+
+        } finally {
+            TenantContext.clear();
+        }
     }
+
     private String recoverToken(HttpServletRequest request){
         String authHeader = request.getHeader("authorization");
 

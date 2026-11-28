@@ -8,9 +8,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -49,6 +51,13 @@ public class RelatorioController {
         List<ServicosRealizado> servicos = relatorioService.servicosRealizadoHoje();
         log.info("Listando serviços realizados no dia de hoje!");
         return ResponseEntity.ok(servicos);
+    }
+    @GetMapping("/periodo")
+    public ResponseEntity<RelatorioResponseDTO> relatorioPorPeriodo(@RequestBody LocalDate inicio,
+                                                                    @RequestBody LocalDate fim){
+        RelatorioResponseDTO relatorioPeriodo = relatorioService.relatorioPorPeriodo(inicio, fim);
+        log.info("Buscando relatorio por periodo");
+        return ResponseEntity.ok(relatorioPeriodo);
     }
 
 }
