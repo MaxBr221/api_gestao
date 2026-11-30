@@ -53,8 +53,7 @@ public class RelatorioController {
         return ResponseEntity.ok(servicos);
     }
     @GetMapping("/periodo")
-    public ResponseEntity<RelatorioResponseDTO> relatorioPorPeriodo(@RequestBody LocalDate inicio,
-                                                                    @RequestBody LocalDate fim){
+    public ResponseEntity<RelatorioResponseDTO> relatorioPorPeriodo(@RequestBody LocalDate inicio, LocalDate fim){
         RelatorioResponseDTO relatorioPeriodo = relatorioService.relatorioPorPeriodo(inicio, fim);
         log.info("Buscando relatorio por periodo");
         return ResponseEntity.ok(relatorioPeriodo);
