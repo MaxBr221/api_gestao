@@ -1,6 +1,6 @@
 package com.MaxBr221.GitHub.model;
 
-import com.MaxBr221.GitHub.dtos.authDTO.Cadastro;
+import com.MaxBr221.GitHub.dtos.authDTO.CadastroDTO;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -45,8 +45,8 @@ public class Proprietario implements UserDetails {
     private boolean ativo = true;
 
 
-    public Proprietario(Cadastro cadastro){
-        BeanUtils.copyProperties(cadastro, this);
+    public Proprietario(CadastroDTO cadastroDTO){
+        BeanUtils.copyProperties(cadastroDTO, this);
     }
 
     @Override

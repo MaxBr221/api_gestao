@@ -1,6 +1,6 @@
 package com.MaxBr221.GitHub.controller;
 
-import com.MaxBr221.GitHub.dtos.authDTO.Cadastro;
+import com.MaxBr221.GitHub.dtos.authDTO.CadastroDTO;
 import com.MaxBr221.GitHub.dtos.authDTO.DadosTokenJWT;
 import com.MaxBr221.GitHub.dtos.authDTO.Login;
 import com.MaxBr221.GitHub.dtos.entitysDTO.ProprietarioResponseDTO;
@@ -20,8 +20,8 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/cadastro")
-    public ResponseEntity<ProprietarioResponseDTO> cadastro(@RequestBody Cadastro cadastro){
-        ProprietarioResponseDTO dto = authService.cadastrarProprietario(cadastro);
+    public ResponseEntity<ProprietarioResponseDTO> cadastro(@RequestBody CadastroDTO cadastroDTO){
+        ProprietarioResponseDTO dto = authService.cadastrarProprietario(cadastroDTO);
         log.info("Cadastrando Proprietario!");
         return ResponseEntity.status(HttpStatus.CREATED).body(dto);
     }

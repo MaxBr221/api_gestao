@@ -1,7 +1,7 @@
 package com.MaxBr221.GitHub.service;
 
 import com.MaxBr221.GitHub.config.infra.TokenService;
-import com.MaxBr221.GitHub.dtos.authDTO.Cadastro;
+import com.MaxBr221.GitHub.dtos.authDTO.CadastroDTO;
 import com.MaxBr221.GitHub.dtos.authDTO.DadosTokenJWT;
 import com.MaxBr221.GitHub.dtos.authDTO.Login;
 import com.MaxBr221.GitHub.dtos.entitysDTO.ProprietarioResponseDTO;
@@ -27,12 +27,12 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
 
 
-    public ProprietarioResponseDTO cadastrarProprietario(Cadastro cadastro) {
-        if (proprietarioRepository.existsByLogin(cadastro.login())) {
+    public ProprietarioResponseDTO cadastrarProprietario(CadastroDTO cadastroDTO) {
+        if (proprietarioRepository.existsByLogin(cadastroDTO.login())) {
             throw new EventFullException("Proprietário já cadastrado!");
         }
-        String senhaCriptografada = passwordEncoder.encode(cadastro.senha());
-        Proprietario novoProprietario = new Proprietario(cadastro.nome(), cadastro.login(), senhaCriptografada, cadastro.telefone(), Role.ADMIN);
+        String senhaCriptografada = passwordEncoder.encode(cadastroDTO.senha());
+        Proprietario novoProprietario = new Proprietario(cadastroDTO.nome(), cadastroDTO.login(), senhaCriptografada, cadastroDTO.telefone(), Role.ADMIN);
         proprietarioRepository.save(novoProprietario);
         return new ProprietarioResponseDTO(novoProprietario);
     }

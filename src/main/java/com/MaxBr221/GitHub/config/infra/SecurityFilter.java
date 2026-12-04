@@ -65,7 +65,7 @@ public class SecurityFilter extends OncePerRequestFilter {
                     TenantContext.setTenantId(tenantId);
 
                     Proprietario proprietario = proprietarioRepository
-                            .findByLogin(login)
+                            .findByLoginAndTenantId(login, tenantId)
                             .orElse(null);
 
                     if (proprietario != null) {
