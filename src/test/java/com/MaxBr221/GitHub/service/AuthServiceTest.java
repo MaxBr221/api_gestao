@@ -21,14 +21,19 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 class AuthServiceTest {
+
     @Mock
     private ProprietarioRepository proprietarioRepository;
+
     @Mock
     private TokenService tokenService;
+
     @Mock
     private AuthenticationManager authenticationManager;
+
     @Mock
     private PasswordEncoder passwordEncoder;
+
     @Autowired
     @InjectMocks
     AuthService authService;
@@ -62,8 +67,14 @@ class AuthServiceTest {
         verify(proprietarioRepository, never()).save(any(Proprietario.class));
 
     }
+    @Test
+    void loginCase1() {
+        String login = "maxsuel@gmail";
+        String senha = "11";
+        
+    }
 
     @Test
-    void login() {
+    void loginCase2() {
     }
 }

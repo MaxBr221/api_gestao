@@ -11,6 +11,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import static com.MaxBr221.GitHub.tenant.TenantContext.getTenantId;
+
 
 @Service
 @RequiredArgsConstructor
@@ -21,8 +23,7 @@ public class ProprietarioService {
 
     @Transactional
     public ProprietarioResponseDTO update(ProprietarioRequestDTO userDTO){
-        Long tenantId = TenantContext.getTenantId();
-        Proprietario usuarioBuscado = proprietarioRepository.findById(tenantId)
+        Proprietario usuarioBuscado = proprietarioRepository.findById(getTenantId())
                 .orElseThrow(()-> new ResourceNotFoundException("Usuário não encontrado!"));
         usuarioBuscado.setNome(userDTO.nome());
         usuarioBuscado.setTelefone(userDTO.telefone());
@@ -34,8 +35,7 @@ public class ProprietarioService {
 
     @Transactional
     public void mudarSenha(String login, String novaSenha){
-        Long tenantId = TenantContext.getTenantId();
-        Proprietario proprietario = proprietarioRepository.findByLoginAndTenantId(login, tenantId)
+        Proprietario proprietario = proprietarioRepository.findByLoginAndTenantId(login, getTenantId())
                 .orElseThrow(()-> new ResourceNotFoundException("Login não encontrado!"));
 
         String senhaCriptografada = passwordEncoder.encode(novaSenha);

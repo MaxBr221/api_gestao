@@ -16,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+import static com.MaxBr221.GitHub.tenant.TenantContext.getTenantId;
+
 @Service
 @RequiredArgsConstructor
 public class ServicoService {
@@ -24,11 +26,10 @@ public class ServicoService {
 
     @Transactional
     public ServicoResponseDTO create(ServicoRequestDTO servicoRequestDTO){
-        Long tenantId = TenantContext.getTenantId();
-        if(servicoRepository.existsByNomeAndProprietarioId(servicoRequestDTO.nome(), tenantId)){
+        if(servicoRepository.existsByNomeAndProprietarioId(servicoRequestDTO.nome(), getTenantId())){
             throw new EventFullException("Serviço já cadastrado!");
         }
-        Proprietario proprietario = proprietarioRepository.findById(tenantId)
+        Proprietario proprietario = proprietarioRepository.findById(getTenantId())
                 .orElseThrow(()-> new ResourceNotFoundException("Proprietario não encontrado!"));
 
         Servico novoServico = new Servico();
@@ -39,29 +40,22 @@ public class ServicoService {
         return new ServicoResponseDTO(servicoSalvo);
     }
     public void delete(Long id){
-        Long tenantId = TenantContext.getTenantId();
-        Servico servico = servicoRepository.findByIdAndProprietarioId(id, tenantId)
-                .orElseThrow(()-> new ResourceNotFoundException("Serviço não existente!"));
+        Servico servico = buscaServico(id);
         servicoRepository.delete(servico);
     }
     public ServicoResponseDTO findById(Long id){
-        Long tenantId = TenantContext.getTenantId();
-        Servico servico = servicoRepository.findByIdAndProprietarioId(id, tenantId)
-                .orElseThrow(()-> new ResourceNotFoundException("Serviço não existente!"));
+        Servico servico = buscaServico(id);
         return new ServicoResponseDTO(servico);
     }
     public List<ServicoResponseDTO> findAll(){
-        Long tenantId = TenantContext.getTenantId();
-        return servicoRepository.findAllByProprietarioId(tenantId)
+        return servicoRepository.findAllByProprietarioId(getTenantId())
                 .stream()
                 .map(servico -> new ServicoResponseDTO(servico))
                 .toList();
     }
     @Transactional
     public ServicoResponseDTO update(Long id, ServicoRequestDTO servicoRequestDTO){
-        Long tenantId = TenantContext.getTenantId();
-        Servico servico = servicoRepository.findByIdAndProprietarioId(id, tenantId)
-                .orElseThrow(()-> new ResourceNotFoundException("Serviço não existente!"));
+        Servico servico = buscaServico(id);
 
         servico.setDescricao(servicoRequestDTO.descricao());
         servico.setNome(servicoRequestDTO.nome());
@@ -69,6 +63,10 @@ public class ServicoService {
         BeanUtils.copyProperties(servicoRequestDTO, servico);
         Servico servicoSalvo = servicoRepository.save(servico);
         return new ServicoResponseDTO(servicoSalvo);
+    }
+    private Servico buscaServico(Long id){
+        return servicoRepository.findByIdAndProprietarioId(id, getTenantId())
+                .orElseThrow(()-> new ResourceNotFoundException("Serviço não existente!"));
     }
     
 }

@@ -10,17 +10,16 @@ import com.MaxBr221.GitHub.model.Servico;
 import com.MaxBr221.GitHub.repository.AtendimentoRepository;
 import com.MaxBr221.GitHub.repository.ProprietarioRepository;
 import com.MaxBr221.GitHub.repository.ServicoRepository;
-import com.MaxBr221.GitHub.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
+import static com.MaxBr221.GitHub.tenant.TenantContext.getTenantId;
 
 @Service
 @RequiredArgsConstructor
@@ -31,7 +30,7 @@ public class AtendimentoService {
 
     @Transactional
     public AtendimentoResponseDTO create(AtendimentoRequestDTO dto) {
-        Long tenantId = TenantContext.getTenantId();
+        Long tenantId = getTenantId();
         ZoneId zone = ZoneId.of("America/Sao_Paulo");
         Atendimento atendimento = new Atendimento();
         LocalDateTime agora = LocalDateTime.now(zone);
@@ -75,29 +74,22 @@ public class AtendimentoService {
         return new AtendimentoResponseDTO(atendimentoSalvo);
     }
     public void delete(Long id){
-        Long tenantId = TenantContext.getTenantId();
-        Atendimento atendimento = atendimentoRepository.findByIdAtendimentoAndProprietarioId(id, tenantId)
-                .orElseThrow(()-> new ResourceNotFoundException("Atendimento não encotrado!"));
+        Atendimento atendimento = buscaAtendimento(id);
         atendimentoRepository.delete(atendimento);
     }
     public AtendimentoResponseDTO findById(Long id){
-        Long tenantId = TenantContext.getTenantId();
-        Atendimento atendimento = atendimentoRepository.findByIdAtendimentoAndProprietarioId(id, tenantId)
-                .orElseThrow(()-> new ResourceNotFoundException("Atendimento não encotrado!"));
+        Atendimento atendimento = buscaAtendimento(id);
         return new AtendimentoResponseDTO(atendimento);
     }
     public List<AtendimentoResponseDTO> findAll(){
-        Long tenantId = TenantContext.getTenantId();
-        return atendimentoRepository.findAllByProprietarioId(tenantId)
+        return atendimentoRepository.findAllByProprietarioId(getTenantId())
                 .stream()
                 .map(atendimento -> new AtendimentoResponseDTO(atendimento))
                 .toList();
     }
     @Transactional
     public AtendimentoResponseDTO update(Long id, AtendimentoRequestDTO atendimentoRequestDTO){
-        Long tenantId = TenantContext.getTenantId();
-        Atendimento atendimento = atendimentoRepository.findByIdAtendimentoAndProprietarioId(id, tenantId)
-                .orElseThrow(()-> new ResourceNotFoundException("Atendimento não encotrado!"));
+        Atendimento atendimento = buscaAtendimento(id);
 
         atendimento.setObservacao(atendimentoRequestDTO.observacao());
         atendimento.setFormaPagamento(atendimentoRequestDTO.formaPagamento());
@@ -109,10 +101,10 @@ public class AtendimentoService {
     }
     // funcionalidade de listar atendimentos por um dia especifico
     public List<AtendimentoResponseDTO> listarAtendimentos(LocalDate dataAtendimento){
-        Long tenantId = TenantContext.getTenantId();
         LocalDateTime incio = dataAtendimento.atStartOfDay();
         LocalDateTime fim = dataAtendimento.atTime(LocalTime.MAX);
-        List<Atendimento> atendimentosList = atendimentoRepository.findByProprietarioIdAndDataServicoBetween(tenantId ,incio, fim);
+        List<Atendimento> atendimentosList = atendimentoRepository
+                .findByProprietarioIdAndDataServicoBetween(getTenantId() ,incio, fim);
 
         if(atendimentosList.isEmpty()){
             throw new ResourceNotFoundException("Atendimentos não existente nessa data!");
@@ -121,5 +113,9 @@ public class AtendimentoService {
                 .stream()
                 .map(AtendimentoResponseDTO::new)
                 .toList();
+    }
+    private Atendimento buscaAtendimento(Long id){
+        return atendimentoRepository.findByIdAtendimentoAndProprietarioId(id, getTenantId())
+                .orElseThrow(()-> new ResourceNotFoundException("Atendimento não encotrado!"));
     }
 }

@@ -14,6 +14,8 @@ import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 
+import static com.MaxBr221.GitHub.tenant.TenantContext.getTenantId;
+
 @Service
 @RequiredArgsConstructor
 public class RelatorioDespesa {
@@ -22,35 +24,29 @@ public class RelatorioDespesa {
     private final ZoneId zone = ZoneId.of("America/Sao_Paulo");
 
     public RelatorioDespesaResponseDTO relatorioMensal(){
-        Long tenantId = TenantContext.getTenantId();
-
         LocalDate hoje = LocalDate.now(zone);
         LocalDate primeiroDia = hoje.withDayOfMonth(1);
         LocalDate ultimoDia = hoje.withDayOfMonth(hoje.lengthOfMonth());
-        List<Despesa> despesa = despesaRepository.findAllByProprietarioId(tenantId);
+        List<Despesa> despesa = despesaRepository.findAllByProprietarioId(getTenantId());
 
         return montarRelatorio(despesa, primeiroDia, ultimoDia);
 
     }
     public RelatorioDespesaResponseDTO despesaSemanal(){
-        Long tenantId = TenantContext.getTenantId();
-
         LocalDate hoje = LocalDate.now(zone);
         LocalDate segunda = hoje.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         LocalDate domingo = segunda.plusDays(6);
 
-        List<Despesa> despesas = despesaRepository.findByDataBetweenAndProprietarioId(segunda, domingo, tenantId);
+        List<Despesa> despesas = despesaRepository.findByDataBetweenAndProprietarioId(segunda, domingo, getTenantId());
         return montarRelatorio(despesas, segunda, domingo);
 
 
     }
     public RelatorioDespesaResponseDTO despesaAnual(){
-        Long tenantId = TenantContext.getTenantId();
-
         LocalDate hoje = LocalDate.now(zone);
         LocalDate inicio = hoje.withDayOfMonth(1);
         LocalDate fim = hoje.withDayOfMonth(hoje.lengthOfMonth());
-        List<Despesa> despesas = despesaRepository.findAllByProprietarioId(tenantId);
+        List<Despesa> despesas = despesaRepository.findAllByProprietarioId(getTenantId());
 
         return montarRelatorio(despesas, inicio, fim);
 
@@ -58,12 +54,11 @@ public class RelatorioDespesa {
     private RelatorioDespesaResponseDTO montarRelatorio(List<Despesa> despesas,
                                                         LocalDate inicio,
                                                         LocalDate fim){
-        Long tenantId = TenantContext.getTenantId();
         BigDecimal valorDespesa = BigDecimal.ZERO;
         for(Despesa despesa: despesas){
             valorDespesa = valorDespesa.add(despesa.getValor());
         }
-        List<Despesa> despesaList = despesaRepository.findByDataBetweenAndProprietarioId(inicio, fim, tenantId);
+        List<Despesa> despesaList = despesaRepository.findByDataBetweenAndProprietarioId(inicio, fim, getTenantId());
         String despesa =
                 despesaList.isEmpty()
                         ? null

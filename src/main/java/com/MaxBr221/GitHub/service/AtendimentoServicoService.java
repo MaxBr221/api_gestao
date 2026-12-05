@@ -4,6 +4,7 @@ import com.MaxBr221.GitHub.dtos.entitysDTO.AtendimentoServicoRequestDTO;
 import com.MaxBr221.GitHub.dtos.entitysDTO.AtendimentoServicoResponseDTO;
 import com.MaxBr221.GitHub.exception.EventFullException;
 import com.MaxBr221.GitHub.exception.ResourceNotFoundException;
+import com.MaxBr221.GitHub.model.Atendimento;
 import com.MaxBr221.GitHub.model.AtendimentoServico;
 import com.MaxBr221.GitHub.repository.AtendimentoServicoRepository;
 import com.MaxBr221.GitHub.tenant.TenantContext;
@@ -14,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+import static com.MaxBr221.GitHub.tenant.TenantContext.getTenantId;
+
 @Service
 @RequiredArgsConstructor
 public class AtendimentoServicoService {
@@ -21,8 +24,7 @@ public class AtendimentoServicoService {
 
     @Transactional
     public AtendimentoServicoResponseDTO create(AtendimentoServicoRequestDTO atendimento){
-        Long tenantId = TenantContext.getTenantId();
-        if(atendimentoServicoRepository.existsByIdAndAtendimentoProprietarioId(atendimento.atendimentoId(),tenantId)){
+        if(atendimentoServicoRepository.existsByIdAndAtendimentoProprietarioId(atendimento.atendimentoId(),getTenantId())){
             throw new EventFullException("Atendimento já criado!");
         }
         AtendimentoServico novoAtendimento = new AtendimentoServico();
@@ -32,23 +34,22 @@ public class AtendimentoServicoService {
 
     }
     public AtendimentoServicoResponseDTO findById(Long id){
-        Long tenantId = TenantContext.getTenantId();
-        AtendimentoServico atendimentoServico = atendimentoServicoRepository.findByIdAndAtendimentoProprietarioId(id, tenantId)
-                .orElseThrow(()-> new ResourceNotFoundException("Atendimento não encotrado!"));
+        AtendimentoServico atendimentoServico = buscarAtendimentoServico(id);
         return new AtendimentoServicoResponseDTO(atendimentoServico);
     }
     public List<AtendimentoServicoResponseDTO> findAll(){
-        Long tenantId = TenantContext.getTenantId();
-        return atendimentoServicoRepository.findAllByAtendimentoProprietarioId(tenantId)
+        return atendimentoServicoRepository.findAllByAtendimentoProprietarioId(getTenantId())
                 .stream()
                 .map(atendimentoServico -> new AtendimentoServicoResponseDTO(atendimentoServico))
                 .toList();
     }
     public void delete(Long id){
-        Long tenantId = TenantContext.getTenantId();
-        AtendimentoServico atendimentoServico = atendimentoServicoRepository.findByIdAndAtendimentoProprietarioId(id, tenantId)
-                .orElseThrow(()-> new ResourceNotFoundException("Atendimento não encotrado!"));
+        AtendimentoServico atendimentoServico = buscarAtendimentoServico(id);
         atendimentoServicoRepository.delete(atendimentoServico);
+    }
+    private AtendimentoServico buscarAtendimentoServico(Long id){
+        return atendimentoServicoRepository.findByIdAndAtendimentoProprietarioId(id, getTenantId())
+                .orElseThrow(()-> new ResourceNotFoundException("Atendimento não encotrado!"));
     }
 
 }
