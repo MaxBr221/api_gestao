@@ -2,7 +2,10 @@ package com.MaxBr221.GitHub.service;
 
 import com.MaxBr221.GitHub.config.infra.TokenService;
 import com.MaxBr221.GitHub.dtos.authDTO.CadastroDTO;
+import com.MaxBr221.GitHub.dtos.authDTO.DadosTokenJWT;
+import com.MaxBr221.GitHub.dtos.authDTO.Login;
 import com.MaxBr221.GitHub.exception.EventFullException;
+import com.MaxBr221.GitHub.exception.UnauthorizedException;
 import com.MaxBr221.GitHub.model.Proprietario;
 import com.MaxBr221.GitHub.repository.ProprietarioRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,14 +14,17 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 class AuthServiceTest {
 
@@ -68,13 +74,41 @@ class AuthServiceTest {
 
     }
     @Test
+    @DisplayName("Deve autenticar usuário com credenciais válidas")
     void loginCase1() {
-        String login = "maxsuel@gmail";
-        String senha = "11";
+        Login login = new Login("maxsuel@gmail", "11");
+
+        Proprietario proprietario = new Proprietario();
+        DadosTokenJWT dadosTokenJWT = new DadosTokenJWT("addd-2302-2222", 10L);
+
+        Authentication authentication =
+                new UsernamePasswordAuthenticationToken(
+                        proprietario,
+                        null,
+                        List.of()
+                );
+
+        when(authenticationManager.authenticate(any(Authentication.class)))
+                .thenReturn(authentication);
+        when(tokenService.createToken(any(Proprietario.class))).thenReturn(dadosTokenJWT);
+
+        var resultado = authService.login(login);
+
+        verify(authenticationManager).authenticate(any(Authentication.class));
+
+        assertNotNull(resultado);
         
     }
-
     @Test
+    @DisplayName("Não deve autenticar usuário com senha incorreta")
     void loginCase2() {
+        Login login = new Login("maxsuel@gmail", "11");
+
+        when(authenticationManager.authenticate(any(Authentication.class))).thenThrow(new UnauthorizedException("Login ou senha incorreta!"));
+
+        assertThrows(UnauthorizedException.class, ()-> authService.login(login));
+
+        verify(tokenService, never())
+                .createToken(any());
     }
 }
