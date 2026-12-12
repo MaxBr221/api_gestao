@@ -3,7 +3,6 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
-
   ai:
     google:
       genai:
@@ -32,3 +31,7 @@ spring:
     locations: classpath:db/migration
     baseline-on-migrate: true
     schemas: public
+api:
+  security:
+    token:
+      secret: ${JWT_SECRET}
