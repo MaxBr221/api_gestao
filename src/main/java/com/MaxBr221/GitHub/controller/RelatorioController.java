@@ -7,10 +7,7 @@ import com.MaxBr221.GitHub.service.RelatorioService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -53,7 +50,8 @@ public class RelatorioController {
         return ResponseEntity.ok(servicos);
     }
     @GetMapping("/periodo")
-    public ResponseEntity<RelatorioResponseDTO> relatorioPorPeriodo(@RequestBody LocalDate inicio, LocalDate fim){
+    public ResponseEntity<RelatorioResponseDTO> relatorioPorPeriodo(@RequestParam LocalDate inicio,
+                                                                    @RequestParam LocalDate fim){
         RelatorioResponseDTO relatorioPeriodo = relatorioService.relatorioPorPeriodo(inicio, fim);
         log.info("Buscando relatorio por periodo");
         return ResponseEntity.ok(relatorioPeriodo);
