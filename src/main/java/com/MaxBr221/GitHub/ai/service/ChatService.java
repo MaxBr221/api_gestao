@@ -55,7 +55,7 @@ public class ChatService {
                                 Nunca invente valores, faturamentos ou informações financeiras.
                                 """.formatted(contextoData)))
                         .user(pergunta)
-                        .options(GoogleGenAiChatOptions.builder().model(modelName).build())
+                        .options(GoogleGenAiChatOptions.builder().model(modelName))
                         .tools(relatorioTools)
                         .call()
                         .content();
