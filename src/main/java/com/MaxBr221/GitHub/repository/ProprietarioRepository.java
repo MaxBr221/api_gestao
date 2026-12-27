@@ -8,6 +8,6 @@ import java.util.Optional;
 public interface ProprietarioRepository extends JpaRepository<Proprietario, Long> {
     Optional<Proprietario> findByLogin(String login);
     Optional<Proprietario> findByLoginAndTenantId(String login, Long tenantId);
+    Optional<Proprietario> findByIdAndLogin(Long id, String login);
     Boolean existsByLogin(String login);
-    Optional<Proprietario> findById(Long tenantId);
 }

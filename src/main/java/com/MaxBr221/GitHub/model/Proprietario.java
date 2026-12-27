@@ -51,7 +51,15 @@ public class Proprietario implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
+        if (this.role == Role.BARBEIRO) {
+            return List.of(new SimpleGrantedAuthority("ROLE_BARBEIRO"));
+        }
         return List.of(new SimpleGrantedAuthority("ROLE_ADMIN"));
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return this.ativo;
     }
 
     public Proprietario(String nome, String login, String senha, String telefone, Role role) {

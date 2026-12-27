@@ -35,7 +35,8 @@ public class ProprietarioService {
 
     @Transactional
     public void mudarSenha(String login, String novaSenha){
-        Proprietario proprietario = proprietarioRepository.findByLoginAndTenantId(login, getTenantId())
+        Proprietario proprietario = proprietarioRepository.findByIdAndLogin(getTenantId(), login)
+                .or(() -> proprietarioRepository.findByLoginAndTenantId(login, getTenantId()))
                 .orElseThrow(()-> new ResourceNotFoundException("Login não encontrado!"));
 
         String senhaCriptografada = passwordEncoder.encode(novaSenha);
